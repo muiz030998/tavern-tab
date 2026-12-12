@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tavern Tab — split exactly, settle in n−1 payments</title>
+<style>
+  :root{
+    --ink:#2b1d12; --paper:#f7efe2; --card:#fffaf0; --line:#e3d3b8;
+    --amber:#b96a12; --amber2:#e39a2d; --green:#2e7d4f; --red:#b3402e;
+    --muted:#7a6752; --dark:#241610;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Georgia,'Iowan Old Style','Times New Roman',serif;color:var(--ink);
+    background:
+      radial-gradient(1100px 500px at 50% -120px,#5a3a1e 0%,transparent 60%),
+      linear-gradient(#2e1c10 0 340px,var(--paper) 340px);}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 22px 70px}
+  header{color:#f3e4c8;text-align:center;padding:46px 10px 8px}
+  .mug{font-size:44px;line-height:1}
+  h1{font-size:58px;margin:6px 0 4px;letter-spacing:.5px;font-weight:600}
+  h1 .tab{color:var(--amber2)}
+  .tag{font-style:italic;font-size:19px;color:#e8d3ac;max-width:760px;margin:6px auto 14px;line-height:1.45}
+  .chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0 26px}
+  .chip{border:1px solid #6d4c2a;background:#3a2413;color:#f0dcb6;border-radius:999px;
+    padding:7px 16px;font-size:14.5px;font-family:ui-monospace,Menlo,monospace}
+  .chip b{color:#ffcf7a}
+  .note{max-width:860px;margin:0 auto 22px;background:#fff3d8;border:1px solid #e6c98a;color:#6a4c17;
+    border-radius:12px;padding:11px 18px;font-size:14.5px;line-height:1.5;text-align:center}
+  .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:20px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr} h1{font-size:42px}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 24px;
+    box-shadow:0 10px 30px rgba(60,38,15,.10);margin-bottom:20px}
+  h2{margin:0 0 4px;font-size:24px}
+  .sub{color:var(--muted);font-size:14.5px;margin:0 0 16px;line-height:1.5}
+  .person{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;
+    padding:11px 0;border-top:1px dashed var(--line)}
+  .person:first-of-type{border-top:none}
+  .avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;
+    font-size:19px;font-weight:700}
+  .pname{font-size:18px}
+  .pmeta{font-size:13px;color:var(--muted);font-family:ui-monospace,Menlo,monospace}
+  .bar{height:8px;background:#efe2c9;border-radius:99px;margin-top:6px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px;transition:width .5s}
+  .net{text-align:right;font-family:ui-monospace,Menlo,monospace;font-size:16px;white-space:nowrap}
+  .net small{display:block;font-size:11.5px;color:var(--muted)}
+  .pos{color:var(--green)} .neg{color:var(--red)}
+  .plan-row{display:flex;align-items:center;gap:12px;background:#fdf3df;border:1px solid #ecd9ae;
+    border-radius:14px;padding:14px 16px;margin-bottom:12px;flex-wrap:wrap}
+  .plan-row .who{font-size:18px}
+  .plan-row .amt{margin-left:auto;font-family:ui-monospace,Menlo,monospace;font-size:18px;font-weight:700}
+  .arrow{color:var(--amber);font-size:20px}
+  button{font-family:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--amber);
+    background:var(--amber);color:#fff;padding:8px 16px;font-size:15px}
+  button:hover{background:#a35c0e}
+  button.ghost{background:transparent;color:var(--amber)}
+  button.ghost:hover{background:#f7e8cf}
+  button.small{padding:4px 10px;font-size:13px;border-radius:8px}
+  .settled{text-align:center;padding:26px 10px;font-size:20px}
+  .settled .big{font-size:46px}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th{text-align:left;color:var(--muted);font-weight:400;font-size:12.5px;text-transform:uppercase;
+    letter-spacing:.8px;padding:6px 8px;border-bottom:1px solid var(--line)}
+  td{padding:9px 8px;border-bottom:1px dashed #ecdfc6;vertical-align:top}
+  td.num,th.num{text-align:right;font-family:ui-monospace,Menlo,monospace;white-space:nowrap}
+  .voided td{opacity:.45}
+  .voided .title{text-decoration:line-through}
+  .shares{font-size:12.5px;color:var(--muted);font-family:ui-monospace,Menlo,monospace}
+  label{font-size:13px;color:var(--muted);display:block;margin:12px 0 5px}
+  input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+    background:#fff;font-family:inherit;font-size:15px;color:var(--ink)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .splitpick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+  .pick{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;
+    padding:7px 10px;background:#fff;font-size:14.5px}
+  .pick input[type=checkbox]{width:auto}
+  .pick input[type=number]{width:58px;padding:4px 6px;margin-left:auto}
+  pre{background:var(--dark);color:#f0dcb6;border-radius:12px;padding:15px 17px;overflow:auto;
+    font-size:12.8px;line-height:1.55;font-family:ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all}
+  .foot{color:var(--muted);font-size:13.5px;line-height:1.65;text-align:center;max-width:780px;margin:26px auto 0}
+  .kicker{font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:2px;color:var(--amber);
+    text-transform:uppercase;margin-bottom:6px}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(80px);background:var(--dark);
+    color:#f3e4c8;padding:12px 22px;border-radius:999px;font-size:15px;transition:transform .35s;z-index:9}
+  .toast.show{transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="mug">🍺</div>
+    <h1>Tavern <span class="tab">Tab</span></h1>
+    <p class="tag">Group bills, split exactly and settled in as few payments as possible —
+      in one Gno realm, with no custody, no fees and no spreadsheet.</p>
+    <div class="chips" id="chips"></div>
+  </header>
+
+  <div class="note">This page is an <b>offline simulator</b> running the realm's exact integer maths
+    (largest-remainder apportionment, exact-match-first netting) on the same hackathon-weekend ledger
+    used in the on-chain demo. The Gno realm is the source of truth — every button here also prints the
+    real <span style="font-family:ui-monospace,monospace">gnokey</span> command that does it on-chain.</div>
+
+  <div class="grid">
+    <div>
+      <section class="card">
+        <div class="kicker">Tab #1 · Hackathon weekend</div>
+        <h2>Who stands where</h2>
+        <p class="sub">Balances are always derived from the full ledger, never cached —
+          so they cannot drift away from the truth they summarise.</p>
+        <div id="people"></div>
+      </section>
+
+      <section class="card">
+        <div class="kicker">The ledger</div>
+        <h2>Everything, including the mistake</h2>
+        <p class="sub">Voided rows stay visible with their reason. A ledger you can silently
+          rewrite is a spreadsheet.</p>
+        <table><thead><tr><th>Expense</th><th>Fronted by</th><th class="num">Amount</th><th></th></tr></thead>
+        <tbody id="ledger"></tbody></table>
+        <div id="payments"></div>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <div class="kicker">Settlement plan</div>
+        <h2 id="planTitle">The whole group chat, resolved</h2>
+        <p class="sub" id="planSub"></p>
+        <div id="plan"></div>
+        <p class="sub" style="margin-top:14px">On-chain, <b>Pay</b> forwards your coins straight to your
+          creditor in the same transaction and rejects overpaying, double-paying, or paying the wrong
+          person. The realm never holds a balance.</p>
+      </section>
+
+      <section class="card">
+        <div class="kicker">Try it</div>
+        <h2>Add an expense</h2>
+        <label>What was it?</label>
+        <input id="fTitle" value="Celebration dinner" maxlength="96">
+        <div class="row2">
+          <div><label>Amount (GNOT, up to 6 decimals)</label><input id="fAmount" value="21.000001"></div>
+          <div><label>Fronted by</label><select id="fPayer"></select></div>
+        </div>
+        <label>Who shares it, and with what weight?</label>
+        <div class="splitpick" id="fSplit"></div>
+        <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+          <button id="addBtn">Add to the tab</button>
+          <button class="ghost" id="resetBtn">Reset demo</button>
+        </div>
+        <p class="sub" id="formError" style="color:var(--red);margin-top:10px"></p>
+      </section>
+
+      <section class="card">
+        <div class="kicker">On-chain</div>
+        <h2>The exact command</h2>
+        <p class="sub">Whatever you just did above, as a real transaction against the realm:</p>
+        <pre id="cmd"></pre>
+        <button class="ghost small" id="copyBtn">Copy command</button>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot"><b>Honesty note:</b> the globally smallest number of payments is NP-hard in general —
+    it contains subset-sum — so any bill splitter claiming it on-chain is bluffing. Tavern Tab promises
+    what its tests verify: exact matches first, never more than n−1 payments, every balance zeroed to
+    the ugnot. 100 ugnot split three ways is 34/33/33 here, never 33/33/33 and a shrug.<br><br>
+    Independent hackathon project · no admin key · no fee · no token · no upgrade path</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* The maths below is a line-for-line port of taverntab/math.gno,
+   in BigInt so no float ever touches money. */
+function apportion(amount, weights){
+  const n = weights.length, out = new Array(n).fill(0n);
+  if(!n) return out;
+  let total = 0n; for(const w of weights) total += w;
+  const rem = new Array(n); let assigned = 0n;
+  weights.forEach((w,i)=>{ const e = amount*w; out[i]=e/total; rem[i]=e-out[i]*total; assigned+=out[i]; });
+  const order = [...rem.keys()].sort((a,b)=> rem[a]===rem[b] ? a-b : (rem[a]>rem[b]?-1:1));
+  for(let k=0n; k<amount-assigned; k++) out[order[Number(k)]]++;
+  return out;
+}
+function planTransfers(nets){
+  const work=[...nets], plan=[];
+  work.forEach((v,i)=>{ if(v<0n){ const j=work.findIndex(w=>w===-v&&w>0n);
+    if(j>=0){ plan.push({from:i,to:j,amount:work[j]}); work[i]=0n; work[j]=0n; } } });
+  for(;;){
+    let d=-1,c=-1;
+    work.forEach((v,i)=>{ if(v<0n&&(d<0||v<work[d]))d=i; if(v>0n&&(c<0||v>work[c]))c=i; });
+    if(d<0||c<0) break;
+    const a = -work[d] < work[c] ? -work[d] : work[c];
+    plan.push({from:d,to:c,amount:a}); work[d]+=a; work[c]-=a;
+  }
+  return plan;
+}
+const fmt = u => { const s=u<0n?"-":""; u=u<0n?-u:u;
+  const f=(u%1000000n).toString().padStart(6,"0").replace(/0+$/,"");
+  return s+(u/1000000n)+(f?"."+f:""); };
+function parseGNOT(s){
+  const m = /^(\d+)(?:\.(\d{1,6}))?$/.exec(s.trim());
+  if(!m) return null;
+  return BigInt(m[1])*1000000n + BigInt((m[2]||"").padEnd(6,"0")||"0");
+}
+
+const PKG = "gno.land/r/g15tesxqd46zlnjmx0tucxeav9qmcpjycp2ms65m/taverntab";
+const FLAGS = "-gas-fee 60000ugnot -gas-wanted 60000000 -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443";
+const PEOPLE = [
+  {name:"Ari",   color:"#b96a12"}, {name:"Bimo",  color:"#2e7d4f"},
+  {name:"Citra", color:"#7a4a9e"}, {name:"Dimas", color:"#2b6a8a"},
+];
+const SEED = () => ({
+  expenses:[
+    {title:"Villa, 2 nights", note:"Bimo took the big room, Dimas arrived day two", amount:120000000n, payer:1, split:[[0,1n],[1,2n],[2,1n]]},
+    {title:"Dinner — nasi padang", amount:18500000n, payer:0, split:[[0,1n],[1,1n],[2,1n],[3,1n]]},
+    {title:"Taxi to venue", note:"one ugnot of surge pricing", amount:3000001n, payer:3, split:[[1,1n],[2,1n],[3,1n]]},
+    {title:"Coffee ×4, day one", amount:4000003n, payer:3, split:[[0,1n],[1,1n],[2,1n],[3,1n]]},
+    {title:"Groceries and snacks", amount:12750000n, payer:2, split:[[0,1n],[1,1n],[2,1n],[3,1n]]},
+    {title:"Coworking day passes", amount:24000000n, payer:0, split:[[0,1n],[1,1n],[2,1n],[3,1n]]},
+    {title:"Train tickets home", note:"Dimas flew", amount:36000000n, payer:1, split:[[0,1n],[1,1n],[2,1n]]},
+    {title:"Dinner again?", amount:18500000n, payer:0, split:[[0,1n],[1,1n],[2,1n],[3,1n]], voided:true, voidReason:"duplicate of the nasi padang"},
+    {title:"Printing the demo poster", amount:1750000n, payer:2, split:[[0,1n],[1,1n],[2,1n],[3,1n]]},
+  ],
+  settlements:[{from:3,to:1,amount:9249996n}],
+});
+let state = SEED();
+let lastCmd = `gnokey maketx call -pkgpath "${PKG}" -func AddExpense \\\n  -args 1 -args "Celebration dinner" -args 21000001 -args "" -args "" -args "" \\\n  ${FLAGS} <your-key>`;
+
+function ledger(){
+  const n=PEOPLE.length, fronted=Array(n).fill(0n), shares=Array(n).fill(0n), settled=Array(n).fill(0n);
+  let obligations=0, volume=0n;
+  for(const e of state.expenses){
+    e.shares = apportion(e.amount, e.split.map(s=>s[1]));
+    if(e.voided) continue;
+    volume += e.amount; fronted[e.payer] += e.amount;
+    e.split.forEach(([m],k)=>{ shares[m]+=e.shares[k];
+      if(m!==e.payer && e.shares[k]>0n) obligations++; });
+  }
+  for(const s of state.settlements){ settled[s.from]+=s.amount; settled[s.to]-=s.amount; }
+  const nets = fronted.map((f,i)=> f - shares[i] + settled[i]);
+  return {nets, fronted, shares, obligations, volume};
+}
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 2600); }
+
+function render(){
+  const L = ledger(), plan = planTransfers(L.nets);
+  const settledVol = state.settlements.reduce((a,s)=>a+s.amount,0n);
+  $("chips").innerHTML =
+    `<span class="chip"><b>${state.expenses.filter(e=>!e.voided).length}</b> expenses</span>`+
+    `<span class="chip"><b>${L.obligations}</b> obligations</span>`+
+    `<span class="chip"><b>${plan.length}</b> payment${plan.length===1?"":"s"} to settle</span>`+
+    `<span class="chip"><b>${fmt(L.volume)} GNOT</b> split exactly</span>`+
+    `<span class="chip"><b>0 ugnot</b> held by the realm</span>`;
+
+  const max = L.nets.reduce((a,v)=> (v<0n?-v:v)>a?(v<0n?-v:v):a, 0n);
+  $("people").innerHTML = PEOPLE.map((p,i)=>{
+    const v=L.nets[i], pct = max? Number((v<0n?-v:v)*100n/max) : 0;
+    const label = v>0n ? "coming back" : v<0n ? "to pay" : "square ✓";
+    return `<div class="person">
+      <div class="avatar" style="background:${p.color}">${p.name[0]}</div>
+      <div><span class="pname">${p.name}</span> <span class="pmeta">#${i+1} · fronted ${fmt(L.fronted[i])} · share ${fmt(L.shares[i])}</span>
+      <div class="bar"><i style="width:${pct}%;background:${v<0n?"var(--red)":"var(--green)"}"></i></div></div>
+      <div class="net ${v>0n?"pos":v<0n?"neg":""}">${v>0n?"+":""}${fmt(v)} GNOT<small>${label}</small></div>
+    </div>`;
+  }).join("");
+
+  $("planSub").textContent = plan.length
+    ? `${L.obligations} individual "you owe me for…" facts, netted into ${plan.length} payment${plan.length===1?"":"s"} — never more than n−1, exact to the ugnot.`
+    : "Every balance is zero to the ugnot.";
+  $("plan").innerHTML = plan.length ? plan.map((tr,k)=>`
+    <div class="plan-row"><span class="who"><b>${PEOPLE[tr.from].name}</b></span>
+      <span class="arrow">→</span><span class="who"><b>${PEOPLE[tr.to].name}</b></span>
+      <span class="amt">${fmt(tr.amount)} GNOT</span>
+      <button data-pay="${k}">Pay</button></div>`).join("")
+    : `<div class="settled"><div class="big">🍻</div><b>Settled.</b><br>
+       <span class="sub">${L.obligations} obligations, ${fmt(settledVol)} GNOT moved, nobody owes anybody.</span></div>`;
+  document.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{
+    const tr = plan[Number(b.dataset.pay)];
+    state.settlements.push({...tr});
+    lastCmd = `gnokey maketx call -pkgpath "${PKG}" -func Pay \\\n  -args 1 -args "#${tr.to+1}" -send ${tr.amount}ugnot \\\n  ${FLAGS} <${PEOPLE[tr.from].name.toLowerCase()}-key>`;
+    toast(`${PEOPLE[tr.from].name} paid ${PEOPLE[tr.to].name} ${fmt(tr.amount)} GNOT — forwarded in the same transaction`);
+    render();
+  });
+
+  $("ledger").innerHTML = state.expenses.map((e,i)=>`
+    <tr class="${e.voided?"voided":""}"><td><span class="title"><b>${esc(e.title)}</b></span>
+      ${e.note?`<div class="shares">${esc(e.note)}</div>`:""}
+      ${e.voided?`<div class="shares">void: ${esc(e.voidReason||"")}</div>`:""}
+      <div class="shares">${e.split.map(([m,w],k)=>`${PEOPLE[m].name} ${fmt(e.shares[k])}${w>1n?" ×"+w:""}`).join(" · ")}</div></td>
+      <td>${PEOPLE[e.payer].name}</td><td class="num">${fmt(e.amount)}</td>
+      <td>${e.voided?"":`<button class="ghost small" data-void="${i}">void</button>`}</td></tr>`).join("");
+  document.querySelectorAll("[data-void]").forEach(b=>b.onclick=()=>{
+    const e = state.expenses[Number(b.dataset.void)];
+    e.voided = true; e.voidReason = "voided in the simulator";
+    lastCmd = `gnokey maketx call -pkgpath "${PKG}" -func VoidExpense \\\n  -args 1 -args ${Number(b.dataset.void)+1} -args "wrong amount" \\\n  ${FLAGS} <your-key>`;
+    toast("Voided — still visible, balances recomputed"); render();
+  });
+  $("payments").innerHTML = state.settlements.length
+    ? `<h2 style="margin-top:20px;font-size:19px">Payments made</h2>` + state.settlements.map(s=>
+      `<div class="shares" style="padding:5px 0">✓ ${PEOPLE[s.from].name} → ${PEOPLE[s.to].name} · ${fmt(s.amount)} GNOT · recorded on-chain</div>`).join("")
+    : "";
+  $("cmd").textContent = lastCmd;
+}
+
+$("fPayer").innerHTML = PEOPLE.map((p,i)=>`<option value="${i}">${p.name} (#${i+1})</option>`).join("");
+$("fSplit").innerHTML = PEOPLE.map((p,i)=>`
+  <label class="pick" style="margin:0"><input type="checkbox" id="pick${i}" checked> ${p.name}
+  <input type="number" id="w${i}" value="1" min="1" max="1000" title="weight"></label>`).join("");
+
+$("addBtn").onclick = () => {
+  const title = $("fTitle").value.trim(), amount = parseGNOT($("fAmount").value);
+  const payer = Number($("fPayer").value), split = [];
+  PEOPLE.forEach((_,i)=>{ if($("pick"+i).checked){
+    const w = BigInt(Math.max(1, Math.min(1000, Number($("w"+i).value)||1))); split.push([i,w]); } });
+  if(!title) return $("formError").textContent = "Give the expense a title — the realm insists too.";
+  if(!amount || amount<=0n) return $("formError").textContent = "Amount must be a positive GNOT value with at most 6 decimals (1 ugnot is the smallest coin).";
+  if(!split.length) return $("formError").textContent = "Somebody has to share it.";
+  $("formError").textContent = "";
+  state.expenses.push({title, amount, payer, split});
+  const splitArg = split.length===PEOPLE.length && split.every(s=>s[1]===1n) ? ""
+    : split.map(([m,w])=>`#${m+1}${w>1n?":"+w:""}`).join(",");
+  lastCmd = `gnokey maketx call -pkgpath "${PKG}" -func AddExpense \\\n  -args 1 -args "${title.replace(/"/g,'\\"')}" -args ${amount} -args "#${payer+1}" -args "${splitArg}" -args "" \\\n  ${FLAGS} <your-key>`;
+  toast(`Added — shares sum to exactly ${fmt(amount)} GNOT`);
+  render();
+};
+$("resetBtn").onclick = () => { state = SEED(); toast("Back to the on-chain demo ledger"); render(); };
+$("copyBtn").onclick = async () => { try{ await navigator.clipboard.writeText(lastCmd); toast("Command copied"); }
+  catch{ toast("Select the command and copy it"); } };
+render();
+</script>
+</body>
+</html>
