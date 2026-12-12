@@ -7,7 +7,7 @@
 > **Interactive demo:** open [`demo/index.html`](demo/index.html) — no build step, no network.
 > **Tests:** 12/12, including 4,000 property-test ledgers and all 1,178 single-character address typos.
 
-![Tavern Tab demo](screenshots/01-demo.png)
+![Tavern Tab demo](01-demo.png)
 
 ## The problem is older than blockchains
 
@@ -46,7 +46,9 @@ In the demo ledger: **8 expenses, 21 individual obligations, 220.000004 GNOT
 — resolved into 2 remaining payments**, after one friend already settled for
 real. A second tab sits next to it, fully settled and closed.
 
-![The realm on gnoweb](screenshots/02-realm-tab.png)
+![The realm on gnoweb](02-realm-tab.png)
+
+![The tavern home page on gnoweb](03-realm-home.png)
 
 ## The two hard parts, done properly
 
@@ -146,7 +148,8 @@ taverntab/
   render.gno       gnoweb pages: tavern, tab, how it works, per-address
   *_test.gno       exact cases, 4,000 property ledgers, 1,178 typos, guards
 demo/index.html    offline simulator + gnokey command builder (one file)
-screenshots/       demo and realm, from a real local chain run
+01-demo.png, 02-realm-tab.png, 03-realm-home.png
+                   demo and realm screenshots, from a real local chain run
 ```
 
 ## Run the tests
